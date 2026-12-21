@@ -1,0 +1,12 @@
+node_modules/
+client/dist/
+# Secrets and machine-specific settings: only the .env.example files are shared
+.env
+.env.*
+!.env.example
+*.pem
+*.tgz
+server/uploads/*
+!server/uploads/.gitkeep
+*.log
+.DS_Store
