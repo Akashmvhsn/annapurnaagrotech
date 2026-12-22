@@ -145,6 +145,7 @@ export default function ProductDetail() {
         <button className="icon-btn" onClick={() => navigate(-1)} aria-label="Back"><ChevronLeft size={22} /></button>
         <nav className="crumbs">
           <Link to="/">Home</Link> /{' '}
+          {p.category?.parent && <><Link to={`/category/${p.category.parent.slug}`}>{p.category.parent.name}</Link> /{' '}</>}
           {p.category ? <Link to={`/category/${p.category.slug}`}>{p.category.name}</Link> : <Link to="/products">Products</Link>}
         </nav>
       </div>

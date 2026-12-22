@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
+import { groupCategories } from '../utils/categories';
 
 const StoreContext = createContext(null);
 
@@ -49,6 +50,8 @@ export function StoreProvider({ children }) {
     const cartTotal = cart.reduce((s, i) => s + i.qty * (i.price || 0), 0);
     return {
       settings, loadSettings, categories, loadCategories,
+      // main categories only, each with .children (its subcategories)
+      mainCategories: groupCategories(categories),
       cart, cartCount, cartTotal,
       addToCart: (p, qty = 1) =>
         setCart((c) => {

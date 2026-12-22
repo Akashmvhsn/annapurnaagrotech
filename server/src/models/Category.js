@@ -6,6 +6,8 @@ const categorySchema = new mongoose.Schema(
     slug: { type: String, required: true, unique: true, index: true },
     description: { type: String, trim: true, maxlength: 1000, default: '' },
     image: { type: String, default: '' },
+    // null = main category; otherwise this is a subcategory of that main category (one level deep)
+    parent: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', default: null, index: true },
     sortOrder: { type: Number, default: 0 },
     isActive: { type: Boolean, default: true },
     // soft delete

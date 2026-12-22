@@ -6,6 +6,7 @@ import { useToast } from '../../context/ToastContext';
 import { ImageUploader, GalleryUploader } from '../../components/ImageUploader';
 import Loader from '../../components/Loader';
 import { STOCK_LABELS, discountPct, formatPrice } from '../../utils/format';
+import CategoryOptions from '../../components/CategoryOptions';
 
 const EMPTY = {
   name: '',
@@ -123,7 +124,7 @@ export default function ProductForm() {
               <label><span className="label">Category</span>
                 <select className="input" value={form.category} onChange={set('category')}>
                   <option value="">— No category —</option>
-                  {categories.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+                  <CategoryOptions categories={categories} />
                 </select>
               </label>
               <label><span className="label">Brand</span>

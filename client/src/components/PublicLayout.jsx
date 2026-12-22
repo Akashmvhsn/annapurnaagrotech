@@ -69,7 +69,7 @@ function Header() {
 }
 
 function Footer() {
-  const { settings, categories } = useStore();
+  const { settings, mainCategories: categories } = useStore();
   const s = settings || {};
   return (
     <footer className="footer">

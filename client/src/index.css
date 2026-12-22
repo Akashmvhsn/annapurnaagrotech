@@ -170,6 +170,17 @@ textarea.input { resize: vertical; }
 .page-head .page-title, .page-head h1 { margin: 0; }
 .crumbs { font-size: .9rem; color: var(--muted); }
 
+/* Subcategory chips on a category page (e.g. Brush Cutter → Husqvarna, STIHL) */
+.subcats { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; margin: 0 0 6px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+.subcats button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--card); color: var(--text); padding: 7px 14px; border-radius: 20px; font-weight: 600; font-size: .88rem; cursor: pointer; white-space: nowrap; }
+.subcats button span { font-size: .74rem; font-weight: 700; color: var(--muted); background: #eef1ee; border-radius: 10px; padding: 1px 7px; }
+.subcats button.active { background: var(--green); border-color: var(--green); color: #fff; }
+.subcats button.active span { background: rgba(255, 255, 255, .22); color: #fff; }
+.subcats button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+/* Subcategory rows in the admin category table: indented with a ↳ marker */
+.t-sub { padding-left: 18px; }
+.t-sub .t-prod::before { content: '↳'; color: var(--muted); font-size: 1.1rem; margin-right: -2px; }
+
 /* ---------- Category cards ---------- */
 .cgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .cgrid-lg { grid-template-columns: repeat(2, 1fr); }

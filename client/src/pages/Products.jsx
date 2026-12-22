@@ -6,6 +6,8 @@ import { useStore } from '../context/StoreContext';
 import SearchBar from '../components/SearchBar';
 import { ProductGrid } from '../components/ProductCard';
 import Loader, { EmptyState, Pagination } from '../components/Loader';
+import CategoryOptions from '../components/CategoryOptions';
+import { mainCategoryOf } from '../utils/categories';
 
 const FLAG_LABELS = { featured: 'Featured', new: 'New Arrivals', trending: 'Trending', offers: 'Offers', rental: 'Available for Rent' };
 
@@ -53,16 +55,39 @@ export default function Products() {
     navigate(value ? `/category/${value}${qs}` : `/products${qs}`);
   };
 
-  const title = data?.category?.name || FLAG_LABELS[flag] || (q ? `Results for “${q}”` : 'All Products');
+  // Subcategory chips: on a main category or one of its subcategories, list its subcategories
+  const current = slug ? categories.find((c) => c.slug === slug) : null;
+  const main = mainCategoryOf(current, categories);
+  const subs = main ? categories.filter((c) => c.parent && String(c.parent) === String(main._id)) : [];
+
+  const title = current?.name || data?.category?.name || FLAG_LABELS[flag] || (q ? `Results for “${q}”` : 'All Products');
   const activeFilters = [q, flag, stock, sp.get('minPrice'), sp.get('maxPrice')].filter(Boolean).length;
 
   return (
     <div className="container">
       <div className="page-head">
         <button className="icon-btn" onClick={() => navigate(-1)} aria-label="Back"><ChevronLeft size={22} /></button>
-        <h1 className="page-title">{title}</h1>
+        <div>
+          {current?.parent && main && main !== current && (
+            <Link to={`/category/${main.slug}`} className="crumbs">{main.name} ›</Link>
+          )}
+          <h1 className="page-title">{title}</h1>
+        </div>
       </div>
       <SearchBar initial={q} />
+
+      {subs.length > 0 && (
+        <nav className="subcats" aria-label={`${main.name} types`}>
+          <button className={current === main ? 'active' : ''} onClick={() => changeCategory(main.slug)}>
+            All {main.name} <span>{main.productCount}</span>
+          </button>
+          {subs.map((c) => (
+            <button key={c._id} className={current === c ? 'active' : ''} onClick={() => changeCategory(c.slug)}>
+              {c.name} <span>{c.productCount}</span>
+            </button>
+          ))}
+        </nav>
+      )}
 
       <div className="toolbar">
         <span className="muted">{data ? `${data.total} product${data.total === 1 ? '' : 's'}` : ' '}</span>
@@ -86,7 +111,7 @@ export default function Products() {
             <span className="label">Category</span>
             <select className="input" value={slug || ''} onChange={(e) => changeCategory(e.target.value)}>
               <option value="">All categories</option>
-              {categories.map((c) => <option key={c._id} value={c.slug}>{c.name}</option>)}
+              <CategoryOptions categories={categories} valueKey="slug" />
             </select>
           </label>
           <label>

@@ -6,6 +6,8 @@ import { useToast } from '../../context/ToastContext';
 import SmartImage from '../../components/SmartImage';
 import Loader, { EmptyState, Pagination } from '../../components/Loader';
 import { formatPrice, STOCK_LABELS, formatDate } from '../../utils/format';
+import CategoryOptions from '../../components/CategoryOptions';
+import { categoryLabel } from '../../utils/categories';
 
 const TABS = [
   { key: 'active', label: 'Live' },
@@ -78,7 +80,7 @@ export default function AdminProducts() {
         </form>
         <select className="input" value={sp.get('category') || ''} onChange={(e) => update('category', e.target.value)}>
           <option value="">All categories</option>
-          {categories.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+          <CategoryOptions categories={categories} />
         </select>
         <select className="input" value={sp.get('stock') || ''} onChange={(e) => update('stock', e.target.value)}>
           <option value="">Any stock</option>
@@ -120,7 +122,7 @@ export default function AdminProducts() {
                         </div>
                       </div>
                     </td>
-                    <td>{p.category?.name || <span className="muted">—</span>}</td>
+                    <td>{categoryLabel(p.category) || <span className="muted">—</span>}</td>
                     <td>
                       {formatPrice(p.price)}
                       {p.mrp > p.price && <div className="muted small"><s>{formatPrice(p.mrp)}</s></div>}

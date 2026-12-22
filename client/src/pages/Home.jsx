@@ -101,7 +101,7 @@ function RecentlyViewed() {
 }
 
 export default function Home() {
-  const { categories } = useStore();
+  const { mainCategories: categories } = useStore();
   const [tab, setTab] = useState('new');
   const tabItems = useProducts(`flag=${tab}&limit=8`);
   const featured = useProducts('flag=featured&limit=8');

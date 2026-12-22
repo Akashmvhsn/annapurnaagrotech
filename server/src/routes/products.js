@@ -26,11 +26,22 @@ const FLAGS = {
 
 const STOCK = ['in_stock', 'low_stock', 'out_of_stock', 'on_order'];
 
-/** Hidden categories should also hide their products from the public site. */
+/** Hidden categories (and subcategories of hidden main categories) also hide their products from the public site. */
 async function hiddenCategoryIds() {
   const cats = await Category.find({ $or: [{ isDeleted: true }, { isActive: false }] }, '_id').lean();
-  return cats.map((c) => c._id);
+  const ids = cats.map((c) => c._id);
+  const children = ids.length ? await Category.find({ parent: { $in: ids } }, '_id').lean() : [];
+  return [...ids, ...children.map((c) => c._id)];
 }
+
+/** A main category covers its own products plus those of all its subcategories. */
+async function categoryScope(cat) {
+  if (cat.parent) return [cat._id];
+  const children = await Category.find({ parent: cat._id }, '_id').lean();
+  return [cat._id, ...children.map((c) => c._id)];
+}
+
+const CATEGORY_WITH_PARENT = { path: 'category', select: 'name slug parent', populate: { path: 'parent', select: 'name slug' } };
 
 async function resolveCategory(value) {
   if (!value) return null;
@@ -51,7 +62,7 @@ async function buildFilter(query, base) {
   let cat = null;
   if (category) {
     cat = await resolveCategory(category);
-    filter.category = cat ? cat._id : new mongoose.Types.ObjectId(); // unknown category -> no results
+    filter.category = cat ? { $in: await categoryScope(cat) } : new mongoose.Types.ObjectId(); // unknown category -> no results
   }
   const min = toNumber(minPrice);
   const max = toNumber(maxPrice);
@@ -125,8 +136,11 @@ async function findProductOr404(id) {
 router.get('/', async (req, res) => {
   const base = { isDeleted: false, isActive: true };
   const { filter, cat } = await buildFilter(req.query, base);
-  if (!filter.category) filter.category = { $nin: await hiddenCategoryIds() };
-  else if (cat && (cat.isDeleted || !cat.isActive)) return res.json({ items: [], total: 0, page: 1, pages: 0, category: null });
+  const hidden = await hiddenCategoryIds();
+  const hiddenSet = new Set(hidden.map(String));
+  if (!filter.category) filter.category = { $nin: hidden };
+  else if (cat && hiddenSet.has(String(cat._id))) return res.json({ items: [], total: 0, page: 1, pages: 0, category: null });
+  else if (filter.category.$in) filter.category.$in = filter.category.$in.filter((id) => !hiddenSet.has(String(id)));
 
   const { limit, page, skip } = paging(req.query);
   const sort = SORTS[req.query.sort] || SORTS.newest;
@@ -150,7 +164,7 @@ router.get('/admin/list', requireAdmin, async (req, res) => {
   const { limit, page, skip } = paging(req.query);
   const sort = SORTS[req.query.sort] || (status === 'deleted' ? { deletedAt: -1 } : SORTS.newest);
   const [items, total] = await Promise.all([
-    Product.find(filter).populate('category', 'name slug').sort(sort).skip(skip).limit(limit).lean(),
+    Product.find(filter).populate(CATEGORY_WITH_PARENT).sort(sort).skip(skip).limit(limit).lean(),
     Product.countDocuments(filter),
   ]);
   res.json({ items, total, page, pages: Math.ceil(total / limit) });
@@ -218,14 +232,26 @@ router.get('/:idOrSlug', async (req, res) => {
     { $inc: { views: 1 } },
     { returnDocument: 'after' }
   )
-    .populate('category', 'name slug isDeleted isActive')
+    .populate({
+      path: 'category',
+      select: 'name slug isDeleted isActive parent',
+      populate: { path: 'parent', select: 'name slug isDeleted isActive' },
+    })
     .lean();
-  if (!product || (product.category && (product.category.isDeleted || !product.category.isActive))) {
+  const off = (c) => c && (c.isDeleted || !c.isActive);
+  if (!product || off(product.category) || off(product.category?.parent)) {
     throw new HttpError(404, 'Product not found');
   }
 
-  const related = product.category
-    ? await Product.find({ category: product.category._id, _id: { $ne: product._id }, isDeleted: false, isActive: true })
+  // Related: other products from the same main category (all its brands/subcategories)
+  let relatedScope = [];
+  if (product.category) {
+    const main = product.category.parent || product.category;
+    const hiddenSet = new Set((await hiddenCategoryIds()).map(String));
+    relatedScope = (await categoryScope({ _id: main._id, parent: null })).filter((id) => !hiddenSet.has(String(id)));
+  }
+  const related = relatedScope.length
+    ? await Product.find({ category: { $in: relatedScope }, _id: { $ne: product._id }, isDeleted: false, isActive: true })
         .sort({ isFeatured: -1, createdAt: -1 })
         .limit(8)
         .populate('category', 'name slug')

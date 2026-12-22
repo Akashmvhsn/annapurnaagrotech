@@ -4,7 +4,7 @@ import CategoryCard from '../components/CategoryCard';
 import { EmptyState } from '../components/Loader';
 
 export default function Categories() {
-  const { categories } = useStore();
+  const { mainCategories: categories } = useStore();
   return (
     <div className="container">
       <h1 className="page-title">All Categories</h1>
